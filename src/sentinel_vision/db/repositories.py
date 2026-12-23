@@ -49,9 +49,7 @@ class SqlAlchemyObservationRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def add_observations(
-        self, run_id: int, observations: Sequence[EntityObservation]
-    ) -> None:
+    def add_observations(self, run_id: int, observations: Sequence[EntityObservation]) -> None:
         if not observations:
             return
 
@@ -101,9 +99,7 @@ class SqlAlchemyObservationRepository:
             )
             self._session.execute(upsert)
 
-            self._session.add_all(
-                [mappers.observation_to_row(obs, run_id) for obs in observations]
-            )
+            self._session.add_all([mappers.observation_to_row(obs, run_id) for obs in observations])
             self._session.flush()
 
     def list_observations(self, run_id: int, entity_id: int) -> list[EntityObservation]:
@@ -182,9 +178,7 @@ class SqlAlchemyEventRepository:
                 "A closed event cannot be reopened or re-closed on another frame."
             )
 
-    def list_events(
-        self, run_id: int, status: EventStatus | None = None
-    ) -> list[Event]:
+    def list_events(self, run_id: int, status: EventStatus | None = None) -> list[Event]:
         stmt = select(models.Event).where(models.Event.run_id == run_id)
         if status is not None:
             stmt = stmt.where(models.Event.status == status.value)
@@ -287,9 +281,7 @@ class SqlAlchemyIncidentRepository:
         rows = self._read(stmt)
         return rows[0] if rows else None
 
-    def list_incidents(
-        self, run_id: int, state: IncidentState | None = None
-    ) -> list[Incident]:
+    def list_incidents(self, run_id: int, state: IncidentState | None = None) -> list[Incident]:
         stmt = select(models.Incident).where(models.Incident.run_id == run_id)
         if state is not None:
             stmt = stmt.where(models.Incident.state == state.value)
@@ -302,9 +294,7 @@ class SqlAlchemyIncidentRepository:
             raise PersistenceError(f"read failed: {type(exc).__name__}: {exc}") from exc
         return [mappers.incident_from_row(row) for row in rows]
 
-    def _check_trigger_event(
-        self, run_id: int, incident: Incident, trigger_event_id: int
-    ) -> None:
+    def _check_trigger_event(self, run_id: int, incident: Incident, trigger_event_id: int) -> None:
         """The foreign key proves the event exists; this proves it is the right one."""
         event_row = self._session.get(models.Event, trigger_event_id)
         if event_row is None:
@@ -452,8 +442,12 @@ class SqlAlchemyIncidentRecorder:
                 )
                 .with_for_update()
             ).scalar_one_or_none()
-            before = set() if stored_row is None else _recorded(mappers.incident_from_row(stored_row))
-            new_steps = [step for step in _LIFECYCLE_STEPS if step[0] in _recorded(incident) - before]
+            before = (
+                set() if stored_row is None else _recorded(mappers.incident_from_row(stored_row))
+            )
+            new_steps = [
+                step for step in _LIFECYCLE_STEPS if step[0] in _recorded(incident) - before
+            ]
 
             needs_guard = any(step[3] for step in new_steps)
             if needs_guard and (guard_name is None or not guard_name.strip()):
@@ -483,7 +477,9 @@ class SqlAlchemyIncidentRecorder:
                     )
                 if field == "resolved_frame_id" and incident.alarm_activated_frame_id is not None:
                     self._session.add(
-                        models.AlarmEvent(incident_id=row_id, action="DEACTIVATED", frame_id=frame_id)
+                        models.AlarmEvent(
+                            incident_id=row_id, action="DEACTIVATED", frame_id=frame_id
+                        )
                     )
                 self._session.flush()
                 self._audit.append(

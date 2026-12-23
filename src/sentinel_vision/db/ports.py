@@ -20,9 +20,7 @@ from .records import AlarmEventRecord, AuditRecord, GuardResponseRecord
 
 
 class ObservationRepository(Protocol):
-    def add_observations(
-        self, run_id: int, observations: Sequence[EntityObservation]
-    ) -> None:
+    def add_observations(self, run_id: int, observations: Sequence[EntityObservation]) -> None:
         """Persist observations, creating or extending each entity's row first.
 
         Raises ``PersistenceError`` on a duplicate ``(entity_id, frame_id)``,
@@ -51,9 +49,7 @@ class EventRepository(Protocol):
         """
         ...
 
-    def list_events(
-        self, run_id: int, status: EventStatus | None = None
-    ) -> list[Event]:
+    def list_events(self, run_id: int, status: EventStatus | None = None) -> list[Event]:
         """Events in open-frame order, optionally filtered by status."""
         ...
 
@@ -82,9 +78,7 @@ class IncidentRepository(Protocol):
         """The incident with this per-run id, or ``None``."""
         ...
 
-    def list_incidents(
-        self, run_id: int, state: IncidentState | None = None
-    ) -> list[Incident]:
+    def list_incidents(self, run_id: int, state: IncidentState | None = None) -> list[Incident]:
         """Incidents in ``incident_id`` order, optionally filtered by state."""
         ...
 
@@ -142,8 +136,6 @@ class IncidentRecorder(Protocol):
         """
         ...
 
-    def list_guard_responses(self, run_id: int, incident_id: int) -> list[GuardResponseRecord]:
-        ...
+    def list_guard_responses(self, run_id: int, incident_id: int) -> list[GuardResponseRecord]: ...
 
-    def list_alarm_events(self, run_id: int, incident_id: int) -> list[AlarmEventRecord]:
-        ...
+    def list_alarm_events(self, run_id: int, incident_id: int) -> list[AlarmEventRecord]: ...

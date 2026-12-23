@@ -28,7 +28,9 @@ def make(
     resolved: int | None = None,
     triggering: EventType = EventType.ZONE_INTRUSION,
 ) -> Incident:
-    return Incident(incident_id, entity_id, triggering, state, 5, guard, responded, alarm, escalated, resolved)
+    return Incident(
+        incident_id, entity_id, triggering, state, 5, guard, responded, alarm, escalated, resolved
+    )
 
 
 OPEN = make(IncidentState.OPEN)
@@ -99,7 +101,9 @@ def test_several_transitions_in_one_save_are_allowed(
     assert incidents.get_incident(run_id, 0) == RESOLVED_A
 
 
-def test_first_save_may_already_be_advanced(session: Session, incidents: IncidentRepository) -> None:
+def test_first_save_may_already_be_advanced(
+    session: Session, incidents: IncidentRepository
+) -> None:
     run_id = session.info["run_id"]
     incidents.save_incident(run_id, ESCALATED)
     assert incidents.get_incident(run_id, 0) == ESCALATED
@@ -120,15 +124,27 @@ def test_repeated_save_is_idempotent(session: Session, incidents: IncidentReposi
         (RESPONDED, ALARM),  # switching branch
         (ALARM, RESPONDED),  # switching branch
         (ESCALATED, RESOLVED_A),  # resolving on the other branch
-        (NOTIFIED, make(IncidentState.RESPONDED, guard=6, responded=7)),  # rewrites a recorded frame
-        (RESPONDED, make(IncidentState.RESOLVED, guard=5, responded=8, resolved=9)),  # rewrites responded
+        (
+            NOTIFIED,
+            make(IncidentState.RESPONDED, guard=6, responded=7),
+        ),  # rewrites a recorded frame
+        (
+            RESPONDED,
+            make(IncidentState.RESOLVED, guard=5, responded=8, resolved=9),
+        ),  # rewrites responded
         (OPEN, make(IncidentState.GUARD_NOTIFIED, entity_id=1, guard=5)),  # entity changed
         (OPEN, make(IncidentState.GUARD_NOTIFIED, guard=5, triggering=EventType.PROXIMITY_HAZARD)),
     ],
     ids=[
-        "backwards", "backwards-from-resolved", "respond-to-alarm", "alarm-to-respond",
-        "escalated-to-responded-resolve", "rewrite-guard-frame", "rewrite-responded-frame",
-        "change-entity", "change-trigger-type",
+        "backwards",
+        "backwards-from-resolved",
+        "respond-to-alarm",
+        "alarm-to-respond",
+        "escalated-to-responded-resolve",
+        "rewrite-guard-frame",
+        "rewrite-responded-frame",
+        "change-entity",
+        "change-trigger-type",
     ],
 )
 def test_illegal_transitions_are_rejected_and_leave_the_row_alone(
@@ -169,7 +185,9 @@ def test_incident_ids_are_scoped_by_run(session: Session, incidents: IncidentRep
     other = models.Run(camera_id=session.scalar(select(models.Camera.id)), source="other.mp4")
     session.add(other)
     session.flush()
-    session.add(models.TrackedEntity(run_id=other.id, entity_id=0, first_seen_frame=0, last_seen_frame=1))
+    session.add(
+        models.TrackedEntity(run_id=other.id, entity_id=0, first_seen_frame=0, last_seen_frame=1)
+    )
     session.flush()
     incidents.save_incident(run_id, OPEN)
     incidents.save_incident(other.id, NOTIFIED)  # same incident_id 0 in another run
@@ -182,14 +200,18 @@ def test_incident_ids_are_scoped_by_run(session: Session, incidents: IncidentRep
 # ---------------------------------------------------------------------------
 
 
-def test_trigger_event_is_recorded_and_kept(session: Session, incidents: IncidentRepository) -> None:
+def test_trigger_event_is_recorded_and_kept(
+    session: Session, incidents: IncidentRepository
+) -> None:
     run_id = session.info["run_id"]
     event_id = zone_event(session)
     row_id = incidents.save_incident(run_id, OPEN, trigger_event_id=event_id)
     assert trigger_of(session, row_id) == event_id
     incidents.save_incident(run_id, NOTIFIED)  # later saves need not repeat it
     assert trigger_of(session, row_id) == event_id
-    incidents.save_incident(run_id, RESPONDED, trigger_event_id=event_id)  # repeating the same id is fine
+    incidents.save_incident(
+        run_id, RESPONDED, trigger_event_id=event_id
+    )  # repeating the same id is fine
     assert trigger_of(session, row_id) == event_id
 
 
@@ -200,7 +222,9 @@ def test_trigger_event_can_be_attached_after_the_fact(
     row_id = incidents.save_incident(run_id, OPEN)
     assert trigger_of(session, row_id) is None
     event_id = zone_event(session)
-    incidents.save_incident(run_id, OPEN, trigger_event_id=event_id)  # identical incident, new metadata
+    incidents.save_incident(
+        run_id, OPEN, trigger_event_id=event_id
+    )  # identical incident, new metadata
     assert trigger_of(session, row_id) == event_id
 
 
@@ -214,7 +238,9 @@ def test_trigger_event_cannot_change(session: Session, incidents: IncidentReposi
     with pytest.raises(PersistenceError, match="already correlated"):
         incidents.save_incident(run_id, NOTIFIED, trigger_event_id=second)
     assert trigger_of(session, row_id) == first
-    assert incidents.get_incident(run_id, 0) == OPEN  # the advance in the failed call did not persist
+    assert (
+        incidents.get_incident(run_id, 0) == OPEN
+    )  # the advance in the failed call did not persist
 
 
 def test_trigger_event_must_exist(session: Session, incidents: IncidentRepository) -> None:
@@ -223,11 +249,15 @@ def test_trigger_event_must_exist(session: Session, incidents: IncidentRepositor
     assert row_count(session) == 0
 
 
-def test_trigger_event_must_be_from_the_same_run(session: Session, incidents: IncidentRepository) -> None:
+def test_trigger_event_must_be_from_the_same_run(
+    session: Session, incidents: IncidentRepository
+) -> None:
     other = models.Run(camera_id=session.scalar(select(models.Camera.id)), source="other.mp4")
     session.add(other)
     session.flush()
-    session.add(models.TrackedEntity(run_id=other.id, entity_id=0, first_seen_frame=0, last_seen_frame=1))
+    session.add(
+        models.TrackedEntity(run_id=other.id, entity_id=0, first_seen_frame=0, last_seen_frame=1)
+    )
     session.flush()
     foreign = zone_event(session, run_id=other.id)
     with pytest.raises(PersistenceError, match="belongs to run"):
@@ -242,14 +272,17 @@ def test_trigger_event_must_match_type_and_involve_the_entity(
         run_id, Event(EventType.PROXIMITY_HAZARD, (0, 1), EventStatus.OPEN, 3, None, None)
     )
     with pytest.raises(PersistenceError, match="PROXIMITY_HAZARD"):
-        incidents.save_incident(run_id, OPEN, trigger_event_id=proximity)  # incident says ZONE_INTRUSION
+        incidents.save_incident(
+            run_id, OPEN, trigger_event_id=proximity
+        )  # incident says ZONE_INTRUSION
     wrong_entity = zone_event(session, entity=2)
     with pytest.raises(PersistenceError, match="does not involve entity 0"):
         incidents.save_incident(run_id, OPEN, trigger_event_id=wrong_entity)
     assert row_count(session) == 0
     # a proximity incident may be about either entity of the pair
     incidents.save_incident(
-        run_id, make(IncidentState.OPEN, entity_id=1, triggering=EventType.PROXIMITY_HAZARD),
+        run_id,
+        make(IncidentState.OPEN, entity_id=1, triggering=EventType.PROXIMITY_HAZARD),
         trigger_event_id=proximity,
     )
     assert row_count(session) == 1

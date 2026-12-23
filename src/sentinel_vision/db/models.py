@@ -16,15 +16,15 @@ migration.
 """
 
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from sqlalchemy import (
+    DDL,
     BigInteger,
     Boolean,
     CheckConstraint,
     Column,
     DateTime,
-    DDL,
     Float,
     ForeignKey,
     ForeignKeyConstraint,
@@ -152,10 +152,8 @@ class Camera(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(100), unique=True)
-    location: Mapped[Optional[str]] = mapped_column(String(200))
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=_now()
-    )
+    location: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
 
 
 class Run(Base):
@@ -173,13 +171,11 @@ class Run(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     camera_id: Mapped[int] = mapped_column(ForeignKey("cameras.id", ondelete="RESTRICT"))
     source: Mapped[str] = mapped_column(String(500))  # video path or stream URI
-    started_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=_now()
-    )
-    ended_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    detector_model: Mapped[Optional[str]] = mapped_column(String(100))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    detector_model: Mapped[str | None] = mapped_column(String(100))
     # Snapshot of thresholds, hysteresis and budgets so a run can be replayed.
-    config: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB)
+    config: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
 class AuthorizedPerson(Base):
@@ -194,9 +190,7 @@ class AuthorizedPerson(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     display_name: Mapped[str] = mapped_column(String(100))
     is_active: Mapped[bool] = mapped_column(Boolean, server_default="true")
-    enrolled_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=_now()
-    )
+    enrolled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
 
 
 # ---------------------------------------------------------------------------
@@ -224,7 +218,7 @@ class TrackedEntity(Base):
     first_seen_frame: Mapped[int] = mapped_column(Integer)
     last_seen_frame: Mapped[int] = mapped_column(Integer)
     # Reserved: stays NULL until the binding mechanism exists.
-    authorized_person_id: Mapped[Optional[int]] = mapped_column(
+    authorized_person_id: Mapped[int | None] = mapped_column(
         ForeignKey("authorized_persons.id", ondelete="RESTRICT")
     )
 
@@ -273,13 +267,13 @@ class EntityObservation(Base):
     frame_id: Mapped[int] = mapped_column(Integer)
     state: Mapped[str] = mapped_column(String(16))  # EntityState member name
     class_label: Mapped[str] = mapped_column(String(64))
-    x_min: Mapped[Optional[float]] = mapped_column(Float)
-    y_min: Mapped[Optional[float]] = mapped_column(Float)
-    x_max: Mapped[Optional[float]] = mapped_column(Float)
-    y_max: Mapped[Optional[float]] = mapped_column(Float)
+    x_min: Mapped[float | None] = mapped_column(Float)
+    y_min: Mapped[float | None] = mapped_column(Float)
+    x_max: Mapped[float | None] = mapped_column(Float)
+    y_max: Mapped[float | None] = mapped_column(Float)
     # Repository-set metadata (capture wall-clock time, for live streams); the
     # contract carries only frame_id, so the mapper neither writes nor reads it.
-    captured_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    captured_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 # ---------------------------------------------------------------------------
@@ -350,14 +344,12 @@ class Event(Base):
     run_id: Mapped[int] = mapped_column(Integer)
     event_type: Mapped[str] = mapped_column(String(32))
     entity_id: Mapped[int] = mapped_column(Integer)
-    other_entity_id: Mapped[Optional[int]] = mapped_column(Integer)
+    other_entity_id: Mapped[int | None] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(16))
     opened_frame_id: Mapped[int] = mapped_column(Integer)
-    closed_frame_id: Mapped[Optional[int]] = mapped_column(Integer)
-    zone_name: Mapped[Optional[str]] = mapped_column(String(100))
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=_now()
-    )
+    closed_frame_id: Mapped[int | None] = mapped_column(Integer)
+    zone_name: Mapped[str | None] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=_now(), onupdate=_now()
     )
@@ -403,19 +395,17 @@ class Incident(Base):
     incident_no: Mapped[int] = mapped_column(Integer)
     entity_id: Mapped[int] = mapped_column(Integer)
     triggering_event_type: Mapped[str] = mapped_column(String(32))
-    trigger_event_id: Mapped[Optional[int]] = mapped_column(
+    trigger_event_id: Mapped[int | None] = mapped_column(
         ForeignKey("events.id", ondelete="RESTRICT"), index=True
     )
     state: Mapped[str] = mapped_column(String(32))
     opened_frame_id: Mapped[int] = mapped_column(Integer)
-    guard_notified_frame_id: Mapped[Optional[int]] = mapped_column(Integer)
-    responded_frame_id: Mapped[Optional[int]] = mapped_column(Integer)
-    alarm_activated_frame_id: Mapped[Optional[int]] = mapped_column(Integer)
-    escalated_frame_id: Mapped[Optional[int]] = mapped_column(Integer)
-    resolved_frame_id: Mapped[Optional[int]] = mapped_column(Integer)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=_now()
-    )
+    guard_notified_frame_id: Mapped[int | None] = mapped_column(Integer)
+    responded_frame_id: Mapped[int | None] = mapped_column(Integer)
+    alarm_activated_frame_id: Mapped[int | None] = mapped_column(Integer)
+    escalated_frame_id: Mapped[int | None] = mapped_column(Integer)
+    resolved_frame_id: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=_now(), onupdate=_now()
     )
@@ -448,10 +438,8 @@ class GuardResponse(Base):
     action: Mapped[str] = mapped_column(String(16))
     guard_name: Mapped[str] = mapped_column(String(100))
     frame_id: Mapped[int] = mapped_column(Integer)
-    reported_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=_now()
-    )
-    note: Mapped[Optional[str]] = mapped_column(Text)
+    reported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+    note: Mapped[str | None] = mapped_column(Text)
 
 
 class AlarmEvent(Base):
@@ -471,9 +459,7 @@ class AlarmEvent(Base):
     incident_id: Mapped[int] = mapped_column(ForeignKey("incidents.id", ondelete="RESTRICT"))
     action: Mapped[str] = mapped_column(String(16))
     frame_id: Mapped[int] = mapped_column(Integer)
-    occurred_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=_now()
-    )
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
 
 
 class AuditLog(Base):
@@ -495,16 +481,14 @@ class AuditLog(Base):
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    occurred_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=_now()
-    )
-    run_id: Mapped[Optional[int]] = mapped_column(ForeignKey("runs.id", ondelete="RESTRICT"))
-    frame_id: Mapped[Optional[int]] = mapped_column(Integer)
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_now())
+    run_id: Mapped[int | None] = mapped_column(ForeignKey("runs.id", ondelete="RESTRICT"))
+    frame_id: Mapped[int | None] = mapped_column(Integer)
     actor: Mapped[str] = mapped_column(String(100))  # 'system' or a guard name
     action: Mapped[str] = mapped_column(String(64))
     subject_type: Mapped[str] = mapped_column(String(32))
-    subject_id: Mapped[Optional[str]] = mapped_column(String(64))
-    details: Mapped[Optional[dict[str, Any]]] = mapped_column(JSONB)
+    subject_id: Mapped[str | None] = mapped_column(String(64))
+    details: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
 # The same SQL is repeated in the Alembic initial migration; the migration test

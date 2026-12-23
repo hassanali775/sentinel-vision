@@ -44,10 +44,18 @@ def test_incident_row_does_not_set_trigger_event_id() -> None:
 def test_corrupt_incident_row_raises_mapping_error() -> None:
     # RESPONDED state without its responded frame: the contract must reject it.
     row = models.Incident(
-        id=9, run_id=1, incident_no=0, entity_id=1,
-        triggering_event_type="ZONE_INTRUSION", state="RESPONDED",
-        opened_frame_id=5, guard_notified_frame_id=5, responded_frame_id=None,
-        alarm_activated_frame_id=None, escalated_frame_id=None, resolved_frame_id=None,
+        id=9,
+        run_id=1,
+        incident_no=0,
+        entity_id=1,
+        triggering_event_type="ZONE_INTRUSION",
+        state="RESPONDED",
+        opened_frame_id=5,
+        guard_notified_frame_id=5,
+        responded_frame_id=None,
+        alarm_activated_frame_id=None,
+        escalated_frame_id=None,
+        resolved_frame_id=None,
     )
     with pytest.raises(mappers.MappingError, match="incidents row id=9"):
         mappers.incident_from_row(row)

@@ -13,7 +13,6 @@ covered by the dataclass's own tests, not here.
 import itertools
 from typing import Any
 
-import pytest
 from sqlalchemy.orm import Session
 
 from sentinel_vision.db import mappers, models
@@ -49,11 +48,11 @@ def _incident_cases() -> list[dict[str, Any]]:
     cases = []
     for state in IncidentState:
         for mask in itertools.product((0, 1), repeat=len(FRAME_FIELDS)):
-            present = [f for f, m in zip(FRAME_FIELDS, mask) if m]
+            present = [f for f, m in zip(FRAME_FIELDS, mask, strict='True') if m]
             for values in itertools.product((4, 5), repeat=1 + len(present)):
                 fields: dict[str, Any] = {f: None for f in FRAME_FIELDS}
                 fields["opened_frame_id"] = values[0]
-                fields.update(dict(zip(present, values[1:])))
+                fields.update(dict(zip(present, values[1:], strict='True')))
                 fields["state"] = state
                 cases.append(fields)
     base = {f: None for f in FRAME_FIELDS}
@@ -91,7 +90,7 @@ def test_incident_constraint_parity(session: Session) -> None:
     mismatches = []
     cases = _incident_cases()
     for fields in cases:
-        domain = _domain_accepts(lambda: _incident_domain(fields))
+        domain = _domain_accepts(lambda f=fields: _incident_domain(f))
         database = db_accepts(session, _incident_row(run_id, fields))
         if domain != database:
             mismatches.append((fields, domain, database))
@@ -105,7 +104,7 @@ def test_incident_round_trip(session: Session) -> None:
     for number, fields in enumerate(_incident_cases()):
         if "incident_no" in fields or "entity_id" in fields or fields["opened_frame_id"] < 0:
             continue
-        if not _domain_accepts(lambda: _incident_domain(fields)):
+        if not _domain_accepts(lambda f=fields: _incident_domain(f)):
             continue
         originals.append(_incident_domain({**fields, "incident_no": number}))
     assert originals
@@ -117,7 +116,7 @@ def test_incident_round_trip(session: Session) -> None:
     session.flush()
     ids = [row.id for row in rows]
     session.expire_all()  # force a real reload from the database
-    for original, row_id in zip(originals, ids):
+    for original, row_id in zip(originals, ids, strict='True'):
         loaded = session.get(models.Incident, row_id)
         assert loaded is not None
         assert mappers.incident_from_row(loaded) == original
@@ -166,7 +165,7 @@ def test_event_constraint_parity(session: Session) -> None:
     mismatches = []
     cases = _event_cases()
     for fields in cases:
-        domain = _domain_accepts(lambda: Event(**fields))
+        domain = _domain_accepts(lambda f=fields: Event(**f))
         database = db_accepts(session, _event_row(run_id, fields))
         if domain != database:
             mismatches.append((fields, domain, database))
@@ -179,7 +178,7 @@ def test_event_round_trip(session: Session) -> None:
     originals = []
     seen = set()
     for fields in _event_cases():
-        if not _domain_accepts(lambda: Event(**fields)):
+        if not _domain_accepts(lambda f=fields: Event(**f)):
             continue
         event = Event(**fields)
         key = (event.event_type, event.entity_ids, event.zone_name, event.opened_frame_id)
@@ -193,7 +192,7 @@ def test_event_round_trip(session: Session) -> None:
     session.flush()
     ids = [row.id for row in rows]
     session.expire_all()
-    for original, row_id in zip(originals, ids):
+    for original, row_id in zip(originals, ids, strict='True'):
         loaded = session.get(models.Event, row_id)
         assert loaded is not None
         assert mappers.event_from_row(loaded) == original

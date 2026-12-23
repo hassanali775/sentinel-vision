@@ -12,8 +12,8 @@ from typing import Any
 import pytest
 from sqlalchemy.orm import Session
 
-from sentinel_vision.db import mappers, models
 from sentinel_vision.data.contracts import BoundingBox
+from sentinel_vision.db import mappers, models
 from sentinel_vision.state.entity import EntityObservation, EntityState
 
 from .conftest import db_accepts
@@ -67,7 +67,10 @@ def _row(run_id: int, f: dict[str, Any]) -> models.EntityObservation:
         frame_id=f["frame_id"],
         state=f["state"].name,
         class_label="person",
-        x_min=c[0], y_min=c[1], x_max=c[2], y_max=c[3],
+        x_min=c[0],
+        y_min=c[1],
+        x_max=c[2],
+        y_max=c[3],
     )
 
 
@@ -93,8 +96,16 @@ def test_visible_observation_maps_box_columns() -> None:
 
 def test_row_with_unknown_state_raises_mapping_error() -> None:
     row = models.EntityObservation(
-        id=5, run_id=1, entity_id=0, frame_id=1, state="VANISHED", class_label="person",
-        x_min=0.0, y_min=0.0, x_max=1.0, y_max=1.0,
+        id=5,
+        run_id=1,
+        entity_id=0,
+        frame_id=1,
+        state="VANISHED",
+        class_label="person",
+        x_min=0.0,
+        y_min=0.0,
+        x_max=1.0,
+        y_max=1.0,
     )
     with pytest.raises(mappers.MappingError, match="entity_observations row id=5"):
         mappers.observation_from_row(row)
@@ -102,8 +113,16 @@ def test_row_with_unknown_state_raises_mapping_error() -> None:
 
 def test_lost_row_that_carries_a_box_raises_mapping_error() -> None:
     row = models.EntityObservation(
-        id=6, run_id=1, entity_id=0, frame_id=1, state="LOST", class_label="person",
-        x_min=0.0, y_min=0.0, x_max=1.0, y_max=1.0,
+        id=6,
+        run_id=1,
+        entity_id=0,
+        frame_id=1,
+        state="LOST",
+        class_label="person",
+        x_min=0.0,
+        y_min=0.0,
+        x_max=1.0,
+        y_max=1.0,
     )
     with pytest.raises(mappers.MappingError):
         mappers.observation_from_row(row)
@@ -111,8 +130,16 @@ def test_lost_row_that_carries_a_box_raises_mapping_error() -> None:
 
 def test_partly_null_box_raises_mapping_error() -> None:
     row = models.EntityObservation(
-        id=7, run_id=1, entity_id=0, frame_id=1, state="VISIBLE", class_label="person",
-        x_min=0.0, y_min=None, x_max=1.0, y_max=1.0,
+        id=7,
+        run_id=1,
+        entity_id=0,
+        frame_id=1,
+        state="VISIBLE",
+        class_label="person",
+        x_min=0.0,
+        y_min=None,
+        x_max=1.0,
+        y_max=1.0,
     )
     with pytest.raises(mappers.MappingError, match="partly NULL"):
         mappers.observation_from_row(row)
@@ -149,7 +176,7 @@ def test_observation_round_trip(session: Session) -> None:
     session.flush()
     ids = [r.id for r in rows]
     session.expire_all()
-    for original, row_id in zip(originals, ids):
+    for original, row_id in zip(originals, ids, strict='True'):
         loaded = session.get(models.EntityObservation, row_id)
         assert loaded is not None
         assert mappers.observation_from_row(loaded) == original

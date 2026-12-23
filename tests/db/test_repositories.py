@@ -8,22 +8,23 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from sentinel_vision.data.contracts import BoundingBox
 from sentinel_vision.db import models
 from sentinel_vision.db.errors import PersistenceError
-from sentinel_vision.db.ports import IncidentRepository, ObservationRepository, EventRepository
+from sentinel_vision.db.ports import EventRepository, ObservationRepository
 from sentinel_vision.db.repositories import (
-    SqlAlchemyEventRepository, 
-    SqlAlchemyIncidentRepository, 
-    SqlAlchemyObservationRepository
+    SqlAlchemyEventRepository,
+    SqlAlchemyObservationRepository,
 )
-from sentinel_vision.data.contracts import BoundingBox
 from sentinel_vision.events.event import Event, EventStatus, EventType
 from sentinel_vision.state.entity import EntityObservation, EntityState
 
 BOX = BoundingBox(x_min=0.0, y_min=0.0, x_max=10.0, y_max=10.0)
 
 
-def obs(entity_id: int, frame_id: int, state: EntityState = EntityState.VISIBLE) -> EntityObservation:
+def obs(
+    entity_id: int, frame_id: int, state: EntityState = EntityState.VISIBLE
+) -> EntityObservation:
     return EntityObservation(
         entity_id=entity_id,
         state=state,
@@ -131,13 +132,17 @@ def test_duplicate_against_stored_rolls_back_the_whole_batch(
     assert entity_range(session, run_id, 5) == (10, 13)
 
 
-def test_observations_are_scoped_by_run(session: Session, observations: ObservationRepository) -> None:
+def test_observations_are_scoped_by_run(
+    session: Session, observations: ObservationRepository
+) -> None:
     run_id = session.info["run_id"]
     other_run = models.Run(camera_id=session.scalar(select(models.Camera.id)), source="other.mp4")
     session.add(other_run)
     session.flush()
     observations.add_observations(run_id, [obs(5, 1)])
-    observations.add_observations(other_run.id, [obs(5, 1)])  # same entity and frame ids, different run
+    observations.add_observations(
+        other_run.id, [obs(5, 1)]
+    )  # same entity and frame ids, different run
     assert len(observations.list_observations(run_id, 5)) == 1
     assert len(observations.list_observations(other_run.id, 5)) == 1
 
@@ -147,11 +152,15 @@ def test_observations_are_scoped_by_run(session: Session, observations: Observat
 # ---------------------------------------------------------------------------
 
 
-def proximity(status: EventStatus, opened: int = 3, closed: int | None = None, ids: tuple[int, int] = (0, 1)) -> Event:
+def proximity(
+    status: EventStatus, opened: int = 3, closed: int | None = None, ids: tuple[int, int] = (0, 1)
+) -> Event:
     return Event(EventType.PROXIMITY_HAZARD, ids, status, opened, closed, None)
 
 
-def intrusion(zone: str, status: EventStatus = EventStatus.OPEN, closed: int | None = None, entity: int = 0) -> Event:
+def intrusion(
+    zone: str, status: EventStatus = EventStatus.OPEN, closed: int | None = None, entity: int = 0
+) -> Event:
     return Event(EventType.ZONE_INTRUSION, (entity,), status, 3, closed, zone)
 
 
@@ -183,7 +192,9 @@ def test_event_may_first_arrive_already_closed(session: Session, events: EventRe
     assert events.list_events(run_id, EventStatus.OPEN) == []
 
 
-def test_closed_event_cannot_be_reopened_or_reclosed(session: Session, events: EventRepository) -> None:
+def test_closed_event_cannot_be_reopened_or_reclosed(
+    session: Session, events: EventRepository
+) -> None:
     run_id = session.info["run_id"]
     closed = proximity(EventStatus.CLOSED, closed=9)
     events.save_event(run_id, closed)

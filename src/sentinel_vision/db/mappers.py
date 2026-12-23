@@ -50,9 +50,7 @@ def event_to_row(event: Event, run_id: int) -> models.Event:
 
 def event_from_row(row: models.Event) -> Event:
     entity_ids = (
-        (row.entity_id,)
-        if row.other_entity_id is None
-        else (row.entity_id, row.other_entity_id)
+        (row.entity_id,) if row.other_entity_id is None else (row.entity_id, row.other_entity_id)
     )
     try:
         return Event(
