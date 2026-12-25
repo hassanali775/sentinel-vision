@@ -4,19 +4,16 @@ Visual world-state and event reasoning engine for industrial workspace monitorin
 
 ## Status
 
-**PR-010: Real Video & Detector Integration.** PR-001 through PR-009 are in
+**PR-013: Persistence Schema (PostgreSQL).** PR-001 through PR-012 are in
 place (deterministic pipeline foundation, frozen data contracts,
 detection-level evaluation, frame ingestion, detection abstraction, tracking
 layer, persistent entity state, spatial re-identification, spatial workspace
-model, deterministic event engine). This PR opens the real-perception layer:
-`VideoFileFrameProvider` ingests actual video files via OpenCV,
-`YoloDetector` runs a pretrained ultralytics YOLOv8 model on real frames, and
-a visualization layer renders entities, zones, and events onto annotated
-output video. It is the project's first heavy-dependency exception
-(opencv-python, ultralytics) and the first PR whose end-to-end correctness
-is validated by human visual review of rendered output rather than
-hand-computed assertions — see
-`docs/adr/0010-real-video-and-detector-integration.md`.
+model, deterministic event engine, real video and detector integration,
+real-video validation and active-entity matching, and deterministic incident
+state machine). This PR adds the PostgreSQL persistence layer: SQLAlchemy
+models, domain mappers, repository ports/implementations, and parity/round-trip
+database tests.
+
 
 ## Roadmap
 
@@ -32,16 +29,14 @@ hand-computed assertions — see
 | PR-008 | Spatial Workspace Model |
 | PR-009 | Deterministic Event Engine |
 | PR-010 | Real Video & Detector Integration |
-| PR-011 | Audit Trail |
-| PR-012 | Evaluation Harness |
-| PR-013 | Async VLM Worker |
-| PR-014 | VLM Evidence Verification |
-| PR-015+ | Advanced Research |
+| PR-011 | Real-Video Validation and Active-Entity Matching |
+| PR-012 | Deterministic Incident State Machine |
+| PR-013 | Persistence Schema (PostgreSQL) |
+| PR-014+ | LangGraph workflow, FastAPI API, React dashboard (planned) |
 
-PR-001 through PR-012 build the deterministic pipeline, which is the
-system's authoritative source of truth (see ADR-0001). The VLM layer
-(PR-013, PR-014) is introduced only afterward, and is strictly advisory —
-it never silently becomes ground truth.
+PR-001 through PR-013 establish the deterministic core and persistence layer
+as the system's authoritative source of truth (see ADR-0001 and ADR-0013).
+
 
 ## Development
 
@@ -65,4 +60,6 @@ pytest
 - [ADR-0009: Deterministic Event Engine](docs/adr/0009-deterministic-event-engine.md)
 - [ADR-0010: Real Video and Detector Integration](docs/adr/0010-real-video-and-detector-integration.md)
 - [ADR-0011: Active-Entity Spatial Matching](docs/adr/0011-active-entity-spatial-matching.md)
+- [ADR-0012: Deterministic Incident State Machine](docs/adr/0012-deterministic-incident-state-machine.md)
+- [ADR-0013: Persistence Schema (PostgreSQL)](docs/adr/0013-persistence-schema.md)
 
